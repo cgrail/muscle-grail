@@ -1,11 +1,9 @@
 import Core
-import SwiftData
 import SwiftUI
 
 /// The selected day's steps and distance toward the daily goals, its workouts, and the last year day by day, as on the
-/// iPhone. Tapping the complication opens it.
+/// iPhone. Gym days come from Health's strength workouts: the watch keeps no history. Tapping the complication opens it.
 struct ActivityView: View {
-    @Query(Workout.history) private var workouts: [Workout]
     @State private var selected = Calendar.current.startOfDay(for: .now)
     @State private var health: [(start: Date, id: UUID)] = []
     @State private var steps: [Date: Double] = [:]
@@ -21,11 +19,13 @@ struct ActivityView: View {
                 if let progress = dayProgress(steps: daySteps, km: dayKm, stepGoal: goals.steps, kmGoal: goals.km) {
                     ProgressView(value: progress)
                 }
-                ForEach(trained(workouts, on: selected)) { Label($0.title, systemImage: "dumbbell.fill").foregroundStyle(.red) }
+                ForEach(health.filter { Calendar.current.isDate($0.start, inSameDayAs: selected) }, id: \.id) {
+                    Label($0.start.formatted(date: .omitted, time: .shortened), systemImage: "dumbbell.fill").foregroundStyle(.red)
+                }
             } header: {
                 Text(selected, format: .dateTime.weekday(.wide).day().month())
             }
-            ActivityGrid(weeks: activityWeeks(gym: gymSessions(workouts, health: health), steps: steps, km: km,
+            ActivityGrid(weeks: activityWeeks(gym: health.map(\.start), steps: steps, km: km,
                                               stepGoal: goals.steps, kmGoal: goals.km, weeks: 53), selected: $selected)
         }
         .navigationTitle("Activity")

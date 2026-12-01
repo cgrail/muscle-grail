@@ -7,20 +7,22 @@ public enum Store {
     /// Permanent: CloudKit containers can't be deleted or renamed once created.
     public static let cloudKitContainer = "iCloud.de.grails.musclegrail"
 
-    /// The app's stores, synced through CloudKit. Tests pass `inMemory` or a file `url`, which don't sync.
-    public static func makeContainer(inMemory: Bool = false, url: URL? = nil) throws -> ModelContainer {
+    /// The app's stores, synced through CloudKit. Tests pass `inMemory` or a file `url`, which don't sync. The watch's are
+    /// `local`: on the watch only, filled from the `Watch` zone and the iPhone (`WatchPlans`), never mirrored.
+    public static func makeContainer(inMemory: Bool = false, url: URL? = nil, local: Bool = false) throws -> ModelContainer {
         try ModelContainer(
             for: Schema(versionedSchema: CurrentSchema.self), migrationPlan: MigrationPlan.self,
-            configurations: configurations(CurrentSchema.self, inMemory: inMemory, url: url)
+            configurations: configurations(CurrentSchema.self, inMemory: inMemory, url: url, local: local)
         )
     }
 
     /// Gym data and the catalog live in separate stores of one container: the gym data stays small,
     /// and the catalog's photos sync on their own. With a `url`, the catalog's file sits next to it.
-    static func configurations(_ layout: any StoreLayout.Type, inMemory: Bool = false, url: URL? = nil) -> [ModelConfiguration] {
+    static func configurations(_ layout: any StoreLayout.Type, inMemory: Bool = false, url: URL? = nil, local: Bool = false) -> [ModelConfiguration] {
         let stores = [("Gym", layout.gymModels, url), ("Catalog", layout.catalogModels, url?.appendingPathExtension("catalog"))]
         return stores.map { name, models, url in
             if let url { return ModelConfiguration(name, schema: Schema(models), url: url, cloudKitDatabase: .none) }
+            if local { return ModelConfiguration("Watch" + name, schema: Schema(models), cloudKitDatabase: .none) }
             return ModelConfiguration(
                 name, schema: Schema(models), isStoredInMemoryOnly: inMemory, cloudKitDatabase: inMemory ? .none : .private(cloudKitContainer)
             )
@@ -179,6 +181,13 @@ public struct SyncFailure: Identifiable, Sendable {
     private func remember(_ unsent: [String: [String: Date]]) {
         self.unsent = unsent
         defaults.set(unsent, forKey: "unsentPlans")
+    }
+
+    /// A sync SwiftData doesn't report: the watch's own, of the `Watch` zone. `exportStart` is when its workouts began
+    /// to go up, nil for its plans coming in.
+    public func report(error: (any Error)?, exportStart: Date? = nil) {
+        update(id: UUID(), finished: true, isSync: true, error: error.map(Self.message), details: error.map(Self.details),
+               exportStart: exportStart, store: WatchRecords.zoneName)
     }
 
     /// Gives a background wake-up time to sync: returns once no import or export is running, or after `timeout`.

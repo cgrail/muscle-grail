@@ -7,6 +7,12 @@
 - Gluteus Kickback am Gerät (Machine Glute Kickback) is in the catalog with its steps in English and German and a picture of someone training on the machine.
 - On the Mac, select several plans in the sidebar with ⌘ or ⇧ and delete them together, from the right-click menu or with the Delete key, after a confirmation. A plan's right-click menu also renames it right in the sidebar, duplicates it with its exercises, sets, reps and weight, and gives it the next funny name.
 
+### Watch
+- The watch keeps only what it trains with: your plans, when each was last done, the weight of your last set of each exercise, and the workouts you ran on it until your iPhone has them. It no longer downloads your whole history from iCloud, so it opens fast and gets new plans within seconds.
+- Plans you change on the Mac or the iPhone reach the watch through iCloud by themselves, even with the iPhone switched off, and from the iPhone over Bluetooth when there is no internet. Workouts you run on the watch reach the iPhone and the Mac through iCloud without opening either app.
+- Your own photos and descriptions of exercises reach the watch over Bluetooth from the iPhone.
+- On the watch, Activity shows your gym days from Health, and a plan says when it was last done, without the count. Plan changes are on the iPhone and the Mac only.
+
 ## 1.0
 
 ### Plans
