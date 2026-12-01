@@ -1,7 +1,7 @@
 import Core
 import SwiftUI
 
-/// The build this watch runs, down to its commit, how it syncs, and the log of plan changes that synced to it.
+/// The build this watch runs, down to its commit, and how it syncs.
 struct InfoView: View {
     var body: some View {
         let info = Bundle.main.infoDictionary ?? [:]
@@ -12,7 +12,6 @@ struct InfoView: View {
             // Stamped into Info.plist by the watch target's build phase.
             LabeledContent("Commit") { Text(verbatim: info["GitCommit"] as? String ?? "–").monospaced() }
             SyncStatusView()
-            NavigationLink { PlanChanges() } label: { Label("Plan changes", systemImage: "clock.arrow.circlepath") }
         }
         .navigationTitle("Info")
     }

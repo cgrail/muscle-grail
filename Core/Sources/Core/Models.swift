@@ -78,10 +78,15 @@ public extension Plan {
     /// How many times this plan was trained.
     var timesDone: Int { done.count }
 
-    /// "Last done 5 days ago · 12 times", or "Not done yet".
+    /// "Last done 5 days ago · 12 times", or "Not done yet". The watch keeps no history to count, so it leaves the times out.
     var lastDoneText: String {
         guard let lastDone else { return String(localized: "Not done yet", bundle: .module) }
-        return String(localized: "Last done \(daysAgo(lastDone))", bundle: .module) + " · " + String(localized: "\(timesDone) times", bundle: .module)
+        let last = String(localized: "Last done \(daysAgo(lastDone))", bundle: .module)
+        #if os(watchOS)
+        return last
+        #else
+        return last + " · " + String(localized: "\(timesDone) times", bundle: .module)
+        #endif
     }
 
     /// What the plan trains, by its target sets per body region: "Leg-heavy" when one region gets more than half,
@@ -114,17 +119,7 @@ public extension Plan {
 /// Plans in the order to train them: those never done first, in plan order, then the one done longest ago,
 /// so the one done last ends the list. A plan with a workout running is left out: that workout is continued, on top.
 public func trainingOrder(_ plans: [Plan]) -> [Plan] {
-    withoutTwins(plans).filter { $0.workouts?.contains { $0.end == nil } != true }.map { ($0, $0.lastDone ?? .distantPast) }.sorted { ($0.1, $0.0.order) < ($1.1, $1.0.order) }.map(\.0)
-}
-
-/// `plans` with each listed once. A watch that got its plans from the iPhone has iCloud's own beside them until those are
-/// whole (`receiveStart`): of two with one id, the one with more exercises is listed, else the one trained last.
-func withoutTwins(_ plans: [Plan]) -> [Plan] {
-    let rank = { (plan: Plan) in (plan.items?.count ?? 0, plan.lastDone ?? .distantPast) }
-    return plans.reduce(into: [Plan]()) { listed, plan in
-        guard let twin = listed.firstIndex(where: { $0.id == plan.id }) else { return listed.append(plan) }
-        if rank(listed[twin]) < rank(plan) { listed[twin] = plan }
-    }
+    plans.filter { $0.workouts?.contains { $0.end == nil } != true }.map { ($0, $0.lastDone ?? .distantPast) }.sorted { ($0.1, $0.0.order) < ($1.1, $1.0.order) }.map(\.0)
 }
 
 /// The exercises of `plan` that none of the other `plans` has, in plan order: what sets it apart.

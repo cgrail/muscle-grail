@@ -5,7 +5,7 @@ import CoreData
 import SwiftData
 
 /// Launched with `-initializeCloudKitSchema` (an argument to tick in the MuscleGrail scheme), a debug build creates every record
-/// type and field of the model and of the `Partner` zone in CloudKit's Development schema, then quits. Syncing creates only the
+/// type and field of the model and of the `Partner` and `Watch` zones in CloudKit's Development schema, then quits. Syncing creates only the
 /// fields it uploads a value for, and Production refuses records with a type or field its schema lacks, so deploy the schema to
 /// Production after this run.
 enum CloudKitSchema {
@@ -22,9 +22,9 @@ enum CloudKitSchema {
         Task.detached {
             do {
                 try await initializePartner()
-                print("CloudKit schema of the Partner zone initialized in Development.")
+                print("CloudKit schema of the Partner and Watch zones initialized in Development.")
             } catch {
-                print("CloudKit schema of the Partner zone not initialized: \(error)")
+                print("CloudKit schema of the Partner and Watch zones not initialized: \(error)")
             }
             done.signal()
         }
@@ -46,14 +46,15 @@ enum CloudKitSchema {
         try container.initializeCloudKitSchema()
     }
 
-    /// The `Partner` zone's types come from `CKSyncEngine`'s records, not the model: one of each with every field set, and a
+    /// The `Partner` and `Watch` zones' types come from their records, not the model: one of each with every field set, and a
     /// zone share, saved in a throwaway zone that is deleted after.
     private nonisolated static func initializePartner() async throws {
         let database = CKContainer(identifier: Store.cloudKitContainer).privateCloudDatabase
         let zone = CKRecordZone.ID(zoneName: "Schema")
         _ = try await retrying { try await database.save(CKRecordZone(zoneID: zone)) }
         let change = PartnerChange(id: UUID(), date: .now, change: .renamePlan(id: UUID(), name: "Schema"), batch: UUID(), sets: 1, reps: 1, name: "Schema")
-        let records = [PartnerRecords.plan(UUID(), in: zone), PartnerRecords.settings(allPlans: true, in: zone), change.record(in: zone), CKShare(recordZoneID: zone)]
+        let records = [PartnerRecords.plan(UUID(), in: zone), PartnerRecords.settings(allPlans: true, in: zone), change.record(in: zone), CKShare(recordZoneID: zone),
+                       WatchRecords.plans(WatchPlans(), in: zone), WatchRecords.workout(UUID(), changes: [], in: zone)]
         let saved = try await retrying { try await database.modifyRecords(saving: records, deleting: []) }
         _ = try await retrying { try await database.deleteRecordZone(withID: zone) }
         for result in saved.saveResults.values { _ = try result.get() }

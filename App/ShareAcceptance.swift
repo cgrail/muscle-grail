@@ -1,12 +1,26 @@
 import CloudKit
+import Core
 
 // Hands an accepted invite to share plans to `PartnerSync`. SwiftUI has no hook for it: the scene delegate on the iPhone
-// and the app delegate on the Mac do.
+// and the app delegate on the Mac do. On the iPhone the app delegate also hands the `Watch` zone's pushes to `WatchSync`.
 
 #if os(iOS)
 import UIKit
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        application.registerForRemoteNotifications()
+        return true
+    }
+
+    /// The zone's pushes wake the app to sync it; SwiftData's and the partner sync's need nothing from here.
+    /// Nonisolated, so `userInfo`, which isn't Sendable, stays where the system hands it over.
+    nonisolated func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+        guard WatchRecords.isZonePush(userInfo) else { return .noData }
+        await WatchSync.current?.sync()
+        return .newData
+    }
+
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
         let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)

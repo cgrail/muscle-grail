@@ -26,9 +26,9 @@ import SwiftUI
 }
 
 public extension Store {
-    /// Deletes this device's copy of the stores. New ones fill again from iCloud.
-    static func deleteLocalCopy() throws {
-        try deleteLocalCopy(of: configurations(CurrentSchema.self))
+    /// Deletes this device's copy of the stores, the watch's `local` ones or the mirrored ones. New ones fill again from iCloud.
+    static func deleteLocalCopy(local: Bool = false) throws {
+        try deleteLocalCopy(of: configurations(CurrentSchema.self, local: local))
     }
 
     /// Deletes the app's data in iCloud, every zone of its private database, so every device starts empty.

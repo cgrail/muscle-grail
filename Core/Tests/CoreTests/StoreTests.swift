@@ -12,6 +12,12 @@ struct StoreTests {
         #expect(stores.allSatisfy { $0.cloudKitContainerIdentifier == "iCloud.de.grails.musclegrail" })
     }
 
+    @Test func theWatchsStoresStayOnTheWatch() {
+        let stores = Store.configurations(CurrentSchema.self, local: true)
+        #expect(stores.map(\.name) == ["WatchGym", "WatchCatalog"])
+        #expect(stores.allSatisfy { $0.cloudKitContainerIdentifier == nil })
+    }
+
     @Test func testStoresDontSync() {
         let url = URL.temporaryDirectory.appending(path: "x.store")
         let stores = Store.configurations(CurrentSchema.self, inMemory: true) + Store.configurations(CurrentSchema.self, url: url)
@@ -60,6 +66,17 @@ struct StoreTests {
     @Test func finishedSyncIsRememberedAcrossLaunches() {
         sync.update(id: UUID(), finished: true, isSync: true, error: nil)
         #expect(SyncMonitor(defaults: prefs.defaults).lastSync != nil)
+    }
+
+    @Test func theWatchsZoneSyncTakesWhatWaited() {
+        sync.saved(at: .now.addingTimeInterval(-1))
+        sync.report(error: nil, exportStart: .now)
+        #expect(sync.lastSync != nil && !sync.waitingToUpload)
+    }
+
+    @Test func theWatchsZoneSyncShowsItsError() {
+        sync.report(error: CocoaError(.fileReadUnknown))
+        #expect(sync.lastError != nil)
     }
 
     @Test func setupIsNotASync() {

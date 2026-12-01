@@ -24,7 +24,10 @@ struct MuscleGrailApp: App {
         _ = SyncMonitor.shared // listen before the store's first sync event
         let store = OpenStore()
         _store = State(initialValue: store)
-        if let container = store.container { PartnerSync.start(container) }
+        if let container = store.container {
+            PartnerSync.start(container)
+            WatchSync.start(container)
+        }
         #if os(iOS)
         if let container = store.container { WatchLinkSession.start(container) }
         Self.observeSteps()
@@ -41,6 +44,7 @@ struct MuscleGrailApp: App {
             async let km = Health.daily(.distanceWalkingRunning, unit: .meterUnit(with: .kilo), days: 371)
             await saveDaily(steps: steps, km: km) // for the Mac
             await PartnerSync.current?.sync()
+            await WatchSync.current?.sync()
             await SyncMonitor.shared.waitUntilIdle()
         }
     }
