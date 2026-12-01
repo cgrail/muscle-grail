@@ -14,7 +14,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     /// The zone's pushes wake the app to sync it; SwiftData's and the partner sync's need nothing from here.
-    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+    /// Nonisolated, so `userInfo`, which isn't Sendable, stays where the system hands it over.
+    nonisolated func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
         guard WatchRecords.isZonePush(userInfo) else { return .noData }
         await WatchSync.current?.sync()
         return .newData

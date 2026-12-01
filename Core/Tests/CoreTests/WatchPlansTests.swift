@@ -70,7 +70,7 @@ import Testing
     @Test func anExerciseGoneFromThePhoneGoesFromTheWatch() throws {
         let plan = makePlan(phone, "Bench", "Curl")
         try sync()
-        phone.record(.deleteExercise(id: plan.sortedItems[0].id))
+        phone.deleteExercise(plan.sortedItems[0])
         try sync()
         #expect(try watch.fetch(FetchDescriptor<PlanItem>()).map(\.exerciseID) == ["Curl"])
     }
@@ -126,7 +126,7 @@ import Testing
         phone.editExercise("Bench", name: "Bankdrücken")
         phone.setUnit("Bench", to: .lb)
         try sync()
-        phone.record(.deleteExercise(id: plan.sortedItems[0].id))
+        phone.deleteExercise(plan.sortedItems[0])
         try sync()
         #expect(watch.catalogEntry("Bench").map { [$0.name, $0.unit] } == ["", ""])
     }

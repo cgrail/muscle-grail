@@ -138,7 +138,8 @@ final class WatchDelegate: NSObject, WKApplicationDelegate {
         WKApplication.shared().registerForRemoteNotifications()
     }
 
-    func didReceiveRemoteNotification(_ userInfo: [AnyHashable: Any]) async -> WKBackgroundFetchResult {
+    /// Nonisolated, so `userInfo`, which isn't Sendable, stays where the system hands it over.
+    nonisolated func didReceiveRemoteNotification(_ userInfo: [AnyHashable: Any]) async -> WKBackgroundFetchResult {
         guard WatchRecords.isZonePush(userInfo) else { return .noData }
         await WatchSync.current?.sync()
         return .newData
