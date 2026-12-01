@@ -176,6 +176,7 @@ TestFlight and App Store builds use **Production**, and data doesn't cross betwe
 - [ ] Run on real devices, then acceptance tests A–E, M and N.
 - [ ] Plan history, and plan sharing with a training partner (`todo.md`), then acceptance tests F–L with two Apple IDs.
 - [x] App icons: a flexed arm lifting a dumbbell, made from `Design/icon-source.jpg` by `Design/Icon.swift`.
+- [ ] The watch syncs a small zone of its own instead of SwiftData's whole store: [WATCH-SYNC.md](WATCH-SYNC.md).
 
 ## Known risks and fallbacks
 
