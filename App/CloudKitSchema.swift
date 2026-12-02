@@ -3,11 +3,12 @@ import CloudKit
 import Core
 import CoreData
 import SwiftData
+import SwiftUI
 
-/// Launched with `-initializeCloudKitSchema` (an argument to tick in the MuscleGrail scheme), a debug build creates every record
-/// type and field of the model and of the `Partner` and `Watch` zones in CloudKit's Development schema, then quits. Syncing creates only the
-/// fields it uploads a value for, and Production refuses records with a type or field its schema lacks, so deploy the schema to
-/// Production after this run.
+/// Launched with `-initializeCloudKitSchema` (an argument to tick in the MuscleGrail scheme), or from Settings → Upload iCloud schema,
+/// a debug build creates every record type and field of the model and of the `Partner` and `Watch` zones in CloudKit's Development
+/// schema; launched, it then quits. Syncing creates only the fields it uploads a value for, and Production refuses records with a type
+/// or field its schema lacks, so deploy the schema to Production after this run.
 enum CloudKitSchema {
     static func initializeIfAsked() {
         guard CommandLine.arguments.contains("-initializeCloudKitSchema") else { return }
@@ -33,9 +34,17 @@ enum CloudKitSchema {
         exit(0)
     }
 
+    /// Both parts while the app runs, for Settings, off the main actor: the model's run blocks until CloudKit answers.
+    nonisolated static func upload() async throws {
+        try await Task.detached {
+            try initialize()
+            try await initializePartner()
+        }.value
+    }
+
     /// Through a throwaway store, so the app's own stores and their sync status stay out of it. Record types belong to the
     /// container, not to a store, so one store with every model covers both of the app's.
-    private static func initialize() throws {
+    private nonisolated static func initialize() throws {
         guard let model = NSManagedObjectModel.makeManagedObjectModel(for: CurrentSchema.models) else { throw CocoaError(.featureUnsupported) }
         let store = NSPersistentStoreDescription(url: .temporaryDirectory.appending(path: "\(UUID().uuidString).store"))
         store.cloudKitContainerOptions = NSPersistentCloudKitContainerOptions(containerIdentifier: Store.cloudKitContainer)
@@ -43,6 +52,9 @@ enum CloudKitSchema {
         let container = NSPersistentCloudKitContainer(name: "CloudKitSchema", managedObjectModel: model)
         container.persistentStoreDescriptions = [store]
         container.loadPersistentStores { _, error in if let error { print("CloudKit schema store didn't load: \(error)") } }
+        // Unloaded after, so the throwaway store doesn't go on mirroring the zone while the app runs.
+        let coordinator = container.persistentStoreCoordinator
+        defer { for store in coordinator.persistentStores { try? coordinator.remove(store) } }
         try container.initializeCloudKitSchema()
     }
 
@@ -73,6 +85,38 @@ enum CloudKitSchema {
             }
         }
         return try await call()
+    }
+}
+
+/// Settings' button for the same run while the app runs, so a model change reaches the Development schema without the scheme's argument.
+struct SchemaUpload: View {
+    /// Nil before the upload, false while it runs, true when it's done.
+    @State private var uploaded: Bool?
+    @State private var error: String?
+
+    var body: some View {
+        Section {
+            Button("Upload iCloud schema", systemImage: "icloud.and.arrow.up") {
+                (uploaded, error) = (false, nil)
+                Task {
+                    do {
+                        try await CloudKitSchema.upload()
+                        uploaded = true
+                    } catch {
+                        (uploaded, self.error) = (nil, error.localizedDescription)
+                    }
+                }
+            }
+            .disabled(uploaded == false)
+        } footer: {
+            if let error {
+                Text(verbatim: error)
+            } else if uploaded == true {
+                Text("Uploaded. Deploy the schema to Production in the CloudKit Console.")
+            } else {
+                Text("Debug builds only. Sends every record type and field to the Development schema in iCloud.")
+            }
+        }
     }
 }
 #endif
