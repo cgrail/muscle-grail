@@ -6,7 +6,7 @@ import Testing
 struct PartnerRecordsTests {
     let zone = CKRecordZone.ID(zoneName: PartnerRecords.zoneName, ownerName: CKCurrentUserDefaultName)
     let change = PartnerChange(id: UUID(), date: Date(timeIntervalSinceReferenceDate: 800_000_000), change: .renamePlan(id: UUID(), name: "Push"),
-                               batch: UUID(), sets: 4, reps: 8, name: "Cable Fly")
+                               batch: UUID(), sets: 4, reps: 8, duration: 900, distanceKm: 3, name: "Cable Fly")
 
     @Test func aChangeSurvivesItsRecord() {
         #expect(PartnerChange(record: change.record(in: zone)) == change)

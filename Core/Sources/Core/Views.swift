@@ -208,6 +208,29 @@ public struct WeightStepper: View {
     }
 }
 
+/// A cardio exercise's distance, stepped by half a kilometre, or on the Mac typed.
+public struct DistanceStepper: View {
+    @Binding private var km: Double
+
+    public init(km: Binding<Double>) { _km = km }
+
+    public var body: some View {
+        Stepper(value: $km, in: 0...500, step: 0.5) {
+            #if os(macOS)
+            HStack(spacing: 4) {
+                TextField(String(localized: "Distance", bundle: .module), value: $km, format: .number.precision(.fractionLength(0...2)))
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: 70)
+                Text(verbatim: "km")
+            }
+            #else
+            Text(verbatim: kmText(km)).monospacedDigit()
+            #endif
+        }
+    }
+}
+
 #if !os(watchOS)
 /// A weight to type, beside a stepper's buttons. Every edit that reads as a weight applies at once: a decimal pad has no
 /// return key to commit with, and a set logged mid-edit must get the typed weight.

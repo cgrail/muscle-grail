@@ -180,7 +180,9 @@ private struct ExerciseCard: View {
                 HStack(spacing: 8) {
                     TargetsButton(item: item).disabled(locked)
                     Spacer()
-                    if item.showsWeight {
+                    if item.isCardio {
+                        DistanceTarget(item: item).fixedSize().disabled(locked)
+                    } else if item.showsWeight {
                         if shared { Text("You").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
                         WeightStepper(kg: Binding { item.targetWeightKg } set: { context.setTargets(item, weightKg: $0) }, exerciseID: item.exerciseID)
                             .fixedSize()

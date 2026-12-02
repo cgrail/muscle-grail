@@ -51,7 +51,7 @@ struct AdjustSetView: View {
 }
 
 /// A value with big buttons to step it down and up, each saying by how much: easy to hit between sets.
-private struct StepCard<Value: View>: View {
+struct StepCard<Value: View>: View {
     private let title: LocalizedStringKey
     private let down: String
     private let up: String

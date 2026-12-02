@@ -26,32 +26,37 @@ extension GymBook {
             var logs: [Log] = []
             try rows("""
                 SELECT l.ZDAY || ' ' || time(l.ZTIME, 'unixepoch'), w.ZNAME, e.ZNAME,
-                       CASE WHEN l.ZFREQUENCYUNIT = 'x' THEN l.ZFREQUENCYVALUE END, l.ZQUANTITYVALUE, l.ZQUANTITYUNIT, l.ZSKIPPED
+                       CASE WHEN l.ZFREQUENCYUNIT = 'x' THEN l.ZFREQUENCYVALUE END, l.ZQUANTITYVALUE, l.ZQUANTITYUNIT, l.ZSKIPPED,
+                       CASE WHEN l.ZFREQUENCYUNIT = 'm' THEN l.ZFREQUENCYVALUE END
                 FROM ZEXERCISELOG l JOIN ZWORKOUT w ON w.Z_PK = l.ZWORKOUT JOIN ZEXERCISE e ON e.Z_PK = l.ZEXERCISE
                 ORDER BY l.ZDAY DESC, l.ZTIME, l.Z_PK
                 """) { row in
                 guard let date = row.text(0).flatMap(format.date), let workout = row.text(1), let exercise = row.text(2) else { return }
                 let unit = row.text(5).flatMap(WeightUnit.init) // cardio's is km, its reps' unit minutes
                 logs.append(Log(date: date, workout: workout, exercise: exercise, reps: row.int(3),
-                                weightKg: unit?.kg(row.double(4)) ?? 0, unit: unit ?? .kg, skipped: row.int(6) == 1))
+                                weightKg: unit?.kg(row.double(4)) ?? 0, unit: unit ?? .kg, skipped: row.int(6) == 1,
+                                duration: Double(row.int(7) ?? 0) * 60, distanceKm: row.text(5) == "km" ? row.double(4) : 0))
             }
             var plans: [Plan] = []
             var plan: Int?
             // shortcut: a plan's sets with different reps or weights come in with the most of each; GymBook's pyramids would need a row per set
             try rows("""
                 SELECT w.Z_PK, w.ZNAME, w.ZARCHIVED, e.ZNAME, count(*), max(coalesce(s.ZFREQUENCYVALUEMAX, s.ZFREQUENCYVALUEMIN)),
-                       max(s.ZQUANTITYVALUE), s.ZQUANTITYUNIT
+                       max(s.ZQUANTITYVALUE), s.ZQUANTITYUNIT, s.ZFREQUENCYUNIT
                 FROM ZWORKOUT w JOIN ZWORKOUTEXERCISE we ON we.ZWORKOUT = w.Z_PK JOIN ZEXERCISE e ON e.Z_PK = we.ZEXERCISE
                 JOIN ZWORKOUTEXERCISESET s ON s.ZWORKOUTEXERCISE = we.Z_PK
-                WHERE s.ZFREQUENCYUNIT = 'x'
+                WHERE s.ZFREQUENCYUNIT IN ('x', 'm')
                 GROUP BY we.Z_PK ORDER BY coalesce(w.ZARCHIVED, 0), w.ZDISPLAYORDER, w.Z_PK, we.ZDISPLAYORDER
                 """) { row in
                 guard let name = row.text(1), let exercise = row.text(3) else { return }
                 if row.int(0) != plan { plans.append(Plan(name: name, archived: row.int(2) == 1)) }
                 plan = row.int(0)
                 let unit = row.text(7).flatMap(WeightUnit.init) ?? .kg
-                plans[plans.count - 1].exercises.append(Planned(exercise: exercise, sets: row.int(4) ?? 0, reps: row.int(5),
-                                                                weightKg: unit.kg(row.double(6)), unit: unit))
+                let cardio = row.text(8) == "m" // in minutes, its quantity in km
+                plans[plans.count - 1].exercises.append(Planned(exercise: exercise, sets: row.int(4) ?? 0, reps: cardio ? nil : row.int(5),
+                                                                weightKg: cardio ? 0 : unit.kg(row.double(6)), unit: unit,
+                                                                duration: cardio ? Double(row.int(5) ?? 0) * 60 : 0,
+                                                                distanceKm: cardio && row.text(7) == "km" ? row.double(6) : 0))
             }
             var englishNames: [String: String] = [:]
             try rows("SELECT ZNAME, ZIDENTIFIER FROM ZEXERCISE") { row in

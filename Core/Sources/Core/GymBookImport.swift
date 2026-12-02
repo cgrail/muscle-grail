@@ -61,7 +61,8 @@ public extension ModelContext {
                 let new = addPlan(id: imported)
                 rename(new, to: plan.name) // kept while its exercises tell nothing it trains
                 for planned in plan.exercises {
-                    setTargets(add(id(planned.exercise), to: new), sets: planned.sets, reps: planned.reps, weightKg: planned.weightKg)
+                    setTargets(add(id(planned.exercise), to: new), sets: planned.sets, reps: planned.reps, weightKg: planned.weightKg,
+                               duration: planned.duration, distanceKm: planned.distanceKm)
                 }
                 nameFunnily(new, force: true)
                 named.append((new, plan.name))
@@ -77,7 +78,8 @@ public extension ModelContext {
             record(.startWorkout(id: session.id, plan: plans[session.plan] ?? UUID(), start: done[0].date))
             for (index, log) in done.enumerated() { // a second apart, so the sets of one minute keep their order
                 record(.logSet(id: GymBook.id("set \(index) \(session.key)"), workout: session.id, exerciseID: id(log.exercise),
-                               reps: log.reps!, weightKg: log.weightKg, date: log.date.addingTimeInterval(Double(index))))
+                               reps: log.reps ?? 0, weightKg: log.weightKg, date: log.date.addingTimeInterval(Double(index)),
+                               duration: log.duration, distanceKm: log.distanceKm))
             }
             record(.finishWorkout(id: session.id, end: done.last!.date.addingTimeInterval(Double(done.count))))
             try? save() // a workout at a time: each change's lookup by id slows with every unsaved one

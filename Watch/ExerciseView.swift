@@ -2,7 +2,7 @@ import Core
 import SwiftData
 import SwiftUI
 
-/// One exercise of the running workout: its next set as prefilled, logged in one tap, adjusted first, or logged with all
+/// One exercise of the running workout: its next set as prefilled (for cardio its time and distance), logged in one tap, adjusted first, or logged with all
 /// the remaining sets at once. Below, the sets done, swiped to delete, and how to do it. `onDone` runs once its target
 /// sets are logged, so three taps on Log set log the exercise and go back to the list.
 struct ExerciseView: View {
@@ -24,6 +24,7 @@ struct ExerciseView: View {
     var body: some View {
         let done = workout?.sets(of: item.exerciseID) ?? []
         let next = context.nextSet(for: item, in: workout)
+        let cardio = context.nextCardio(for: item, in: workout)
         let unit = context.weightUnit(of: item.exerciseID)
         List {
             Section {
@@ -35,18 +36,24 @@ struct ExerciseView: View {
                 .frame(maxWidth: .infinity)
                 .listRowBackground(Color.clear)
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(verbatim: "\(next.reps)").font(.title2.bold())
-                    Text("reps").foregroundStyle(.secondary)
-                    if next.weightKg > 0 {
-                        Text(verbatim: "@ \(unit.number(next.weightKg))").font(.title2.bold())
-                        Text(verbatim: unit.rawValue).foregroundStyle(.secondary)
+                    if item.isCardio {
+                        Text(verbatim: cardioText(duration: cardio.duration, distanceKm: cardio.distanceKm)).font(.title3.bold())
+                    } else {
+                        Text(verbatim: "\(next.reps)").font(.title2.bold())
+                        Text("reps").foregroundStyle(.secondary)
+                        if next.weightKg > 0 {
+                            Text(verbatim: "@ \(unit.number(next.weightKg))").font(.title2.bold())
+                            Text(verbatim: unit.rawValue).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .frame(maxWidth: .infinity)
-                Button("Log set \(done.count + 1)", systemImage: "checkmark") { log(reps: next.reps, weightKg: next.weightKg) }
+                Button("Log set \(done.count + 1)", systemImage: "checkmark") {
+                    log(reps: next.reps, weightKg: next.weightKg, duration: cardio.duration, distanceKm: cardio.distanceKm)
+                }
                     .buttonStyle(.borderedProminent)
                     .tint(.green)
                     .listRowBackground(Color.clear)
@@ -54,7 +61,8 @@ struct ExerciseView: View {
                     Button("Adjust", systemImage: "slider.horizontal.3") { adjusting = true }
                     if item.targetSets - done.count > 1 {
                         Button("Log all", systemImage: "checkmark.circle") {
-                            workout = context.logRemaining(of: item, in: workout, reps: next.reps, weightKg: next.weightKg)
+                            workout = context.logRemaining(of: item, in: workout, reps: next.reps, weightKg: next.weightKg,
+                                                           duration: cardio.duration, distanceKm: cardio.distanceKm)
                             onDone()
                         }
                         .foregroundStyle(.yellow)
@@ -67,7 +75,7 @@ struct ExerciseView: View {
             if !done.isEmpty {
                 Section("Done") {
                     ForEach(done) { set in
-                        Text(verbatim: "\(set.reps) × \(unit.format(set.weightKg))")
+                        Text(verbatim: set.text(in: unit))
                             .swipeActions { Button("Delete", systemImage: "trash", role: .destructive) { context.undo(set) } }
                     }
                 }
@@ -84,18 +92,24 @@ struct ExerciseView: View {
         }
         .sheet(isPresented: $adjusting) {
             NavigationStack {
-                AdjustSetView(exerciseID: item.exerciseID, number: done.count + 1, reps: next.reps, weightKg: next.weightKg) {
-                    log(reps: $0, weightKg: $1)
+                if item.isCardio {
+                    AdjustCardioView(number: done.count + 1, duration: cardio.duration, distanceKm: cardio.distanceKm) {
+                        log(reps: 0, weightKg: 0, duration: $0, distanceKm: $1)
+                    }
+                } else {
+                    AdjustSetView(exerciseID: item.exerciseID, number: done.count + 1, reps: next.reps, weightKg: next.weightKg) {
+                        log(reps: $0, weightKg: $1)
+                    }
                 }
             }
         }
         .task { photo = PhotoCache.shared.image(for: item.exerciseID, entry: entries.first) }
     }
 
-    private func log(reps: Int, weightKg: Double) {
+    private func log(reps: Int, weightKg: Double, duration: TimeInterval = 0, distanceKm: Double = 0) {
         guard let workout = context.started(workout, for: item) else { return }
         self.workout = workout
-        context.log(item.exerciseID, reps: reps, weightKg: weightKg, in: workout)
+        context.log(item.exerciseID, reps: reps, weightKg: weightKg, duration: duration, distanceKm: distanceKm, in: workout)
         if workout.sets(of: item.exerciseID).count >= item.targetSets { onDone() }
     }
 }

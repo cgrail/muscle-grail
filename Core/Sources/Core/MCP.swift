@@ -90,14 +90,18 @@ import SwiftData
             guard let name = exercise["name"] as? String else { return nil }
             return PlannedExercise(
                 name: name, sets: exercise["sets"] as? Int ?? defaults.sets, reps: exercise["reps"] as? Int ?? defaults.reps,
-                weightKg: (exercise["weight_kg"] as? NSNumber)?.doubleValue ?? 0
+                weightKg: (exercise["weight_kg"] as? NSNumber)?.doubleValue ?? 0,
+                duration: ((exercise["minutes"] as? NSNumber)?.doubleValue ?? 0) * 60, distanceKm: (exercise["km"] as? NSNumber)?.doubleValue ?? 0
             )
         }
     }
 
     private func describe(_ plan: Plan) -> String {
         ([plan.title] + plan.sortedItems.map { item in
-            return "- \(context.exerciseName(item.exerciseID, localized: false)): \(item.targetSets) × \(item.targetReps) at \(item.targetWeightKg.formatted()) kg"
+            let targets = item.isCardio
+                ? "\(item.targetSets) × \((item.targetDuration / 60).formatted()) min, \(item.targetDistanceKm.formatted()) km"
+                : "\(item.targetSets) × \(item.targetReps) at \(item.targetWeightKg.formatted()) kg"
+            return "- \(context.exerciseName(item.exerciseID, localized: false)): \(targets)"
         }).joined(separator: "\n")
     }
 
@@ -124,6 +128,8 @@ import SwiftData
                 "properties": [
                     "name": ["type": "string"], "sets": ["type": "integer", "description": "Default \(defaults.sets)"],
                     "reps": ["type": "integer", "description": "Default \(defaults.reps)"], "weight_kg": ["type": "number", "description": "Default 0"],
+                    "minutes": ["type": "number", "description": "Cardio only, like an elliptical trainer: its duration. Default 0, counted in reps"],
+                    "km": ["type": "number", "description": "Cardio only: its distance. Default 0"],
                 ],
             ],
         ]
@@ -131,7 +137,7 @@ import SwiftData
             ["name": name, "description": description, "inputSchema": ["type": "object", "properties": properties, "required": required]]
         }
         return [
-            tool("list_plans", "Lists the workout plans with their exercises, sets, reps and weights."),
+            tool("list_plans", "Lists the workout plans with their exercises, sets, reps and weights, or minutes and km for cardio."),
             tool("search_exercises", "Searches the exercise catalog by name, muscle or equipment, in English. Returns exact exercise names.",
                  ["query": ["type": "string"]], required: ["query"]),
             tool("create_plan", "Creates a workout plan.", ["name": ["type": "string"], "exercises": exercises], required: ["name", "exercises"]),

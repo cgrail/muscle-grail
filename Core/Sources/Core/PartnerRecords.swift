@@ -37,6 +37,8 @@ public extension PartnerChange {
         record["batch"] = batch?.uuidString
         record["sets"] = sets
         record["reps"] = reps
+        record["duration"] = duration
+        record["distanceKm"] = distanceKm
         record["name"] = name
         return record
     }
@@ -47,7 +49,8 @@ public extension PartnerChange {
               let id = UUID(uuidString: record.recordID.recordName), let date = record["date"] as? Date,
               let payload = record["payload"] as? Data, let change = try? JSONDecoder().decode(Change.self, from: payload) else { return nil }
         self.init(id: id, date: date, change: change, batch: (record["batch"] as? String).flatMap(UUID.init(uuidString:)),
-                  sets: record["sets"] as? Int, reps: record["reps"] as? Int, name: record["name"] as? String)
+                  sets: record["sets"] as? Int, reps: record["reps"] as? Int, duration: record["duration"] as? Double,
+                  distanceKm: record["distanceKm"] as? Double, name: record["name"] as? String)
     }
 }
 

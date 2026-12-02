@@ -10,14 +10,24 @@ public struct PartnerChange: Codable, Equatable, Sendable {
     public var date: Date
     public var change: Change
     public var batch: UUID?
-    /// For a new exercise: the sender's sets and reps, as a start.
+    /// For a new exercise: the sender's sets and reps, and for cardio duration (seconds) and distance, as a start.
     public var sets: Int?
     public var reps: Int?
+    public var duration: TimeInterval?
+    public var distanceKm: Double?
     /// For an exercise the sender made: its name, so the partner sees it. Its description, video and photo stay with the sender.
     public var name: String?
 
-    public init(id: UUID, date: Date, change: Change, batch: UUID? = nil, sets: Int? = nil, reps: Int? = nil, name: String? = nil) {
+    public init(id: UUID, date: Date, change: Change, batch: UUID? = nil, sets: Int? = nil, reps: Int? = nil,
+                duration: TimeInterval? = nil, distanceKm: Double? = nil, name: String? = nil) {
         (self.id, self.date, self.change, self.batch, self.sets, self.reps, self.name) = (id, date, change, batch, sets, reps, name)
+        (self.duration, self.distanceKm) = (duration, distanceKm)
+    }
+
+    /// The start it gives a new exercise: the sender's targets of `item`, cardio's only for cardio.
+    mutating func start(sets: Int, reps: Int, duration: TimeInterval, distanceKm: Double) {
+        (self.sets, self.reps) = (sets, reps)
+        if duration > 0 || distanceKm > 0 { (self.duration, self.distanceKm) = (duration, distanceKm) }
     }
 }
 
@@ -37,7 +47,7 @@ public extension PartnerChange {
         }
         for index in changes.indices {
             guard case let .addExercise(id, _, _, _, _) = changes[index].change, let item = walk.items[id] else { continue }
-            (changes[index].sets, changes[index].reps) = (item.sets, item.reps)
+            changes[index].start(sets: item.sets, reps: item.reps, duration: item.duration, distanceKm: item.distanceKm)
         }
         return changes
     }
@@ -53,8 +63,9 @@ public extension PartnerChange {
         let exercises = items.enumerated().map { index, item in
             let change = Change.addExercise(id: item.id, plan: plan.id, exerciseID: item.exerciseID, order: item.order, own: item.ownedBy.own)
             // A millisecond apart, so the partner adds them in this order.
-            return PartnerChange(id: UUID(), date: now.addingTimeInterval(Double(index + 1) / 1000), change: change,
-                                 sets: item.targetSets, reps: item.targetReps, name: context.ownName(of: change))
+            var add = PartnerChange(id: UUID(), date: now.addingTimeInterval(Double(index + 1) / 1000), change: change, name: context.ownName(of: change))
+            add.start(sets: item.targetSets, reps: item.targetReps, duration: item.targetDuration, distanceKm: item.targetDistanceKm)
+            return add
         }
         let picture = PartnerChange(id: UUID(), date: now.addingTimeInterval(Double(items.count + 1) / 1000),
                                     change: .setPicture(id: plan.id, picture: plan.picture))
@@ -102,7 +113,8 @@ public extension ModelContext {
             record(change, batch: incoming.batch, author: partner, id: incoming.id, date: incoming.date)
             if case let .addExercise(id, _, exerciseID, _, _) = change, let item = item(id) {
                 record(.setTargets(id: id, sets: incoming.sets ?? item.targetSets, reps: incoming.reps ?? item.targetReps,
-                                   weightKg: lastWeight(of: exerciseID) ?? 0), author: partner)
+                                   weightKg: lastWeight(of: exerciseID) ?? 0, duration: incoming.duration, distanceKm: incoming.distanceKm),
+                       author: partner)
             }
         }
     }

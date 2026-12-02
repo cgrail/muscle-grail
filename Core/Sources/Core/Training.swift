@@ -15,10 +15,12 @@ public extension ModelContext {
         return workout(id)!
     }
 
+    /// Logs a set: reps at a weight, or for cardio a duration (seconds) and a distance.
     @discardableResult
-    func log(_ exerciseID: String, reps: Int, weightKg: Double, in workout: Workout) -> LoggedSet {
+    func log(_ exerciseID: String, reps: Int, weightKg: Double, duration: TimeInterval = 0, distanceKm: Double = 0, in workout: Workout) -> LoggedSet {
         let id = UUID()
-        record(.logSet(id: id, workout: workout.id, exerciseID: exerciseID, reps: reps, weightKg: weightKg, date: .now))
+        record(.logSet(id: id, workout: workout.id, exerciseID: exerciseID, reps: reps, weightKg: weightKg, date: .now,
+                       duration: duration, distanceKm: distanceKm))
         try? save() // save right away: the watch app can be killed between sets
         return loggedSet(id)!
     }
@@ -35,18 +37,20 @@ public extension ModelContext {
     func tick(_ item: PlanItem, in workout: Workout?) -> Workout? {
         guard (workout?.sets(of: item.exerciseID).count ?? 0) < item.targetSets, let workout = started(workout, for: item) else { return workout }
         let (reps, weightKg) = nextSet(for: item, in: workout)
-        log(item.exerciseID, reps: reps, weightKg: weightKg, in: workout)
+        let cardio = nextCardio(for: item, in: workout)
+        log(item.exerciseID, reps: reps, weightKg: weightKg, duration: cardio.duration, distanceKm: cardio.distanceKm, in: workout)
         return workout
     }
 
-    /// Ticks off an exercise in one go: logs its remaining sets with the same reps and weight.
+    /// Ticks off an exercise in one go: logs its remaining sets with the same reps and weight, or duration and distance.
     /// Returns the workout, which the first set starts (`started`).
     @discardableResult
-    func logRemaining(of item: PlanItem, in workout: Workout?, reps: Int, weightKg: Double) -> Workout? {
+    func logRemaining(of item: PlanItem, in workout: Workout?, reps: Int, weightKg: Double,
+                      duration: TimeInterval = 0, distanceKm: Double = 0) -> Workout? {
         let remaining = item.targetSets - (workout?.sets(of: item.exerciseID).count ?? 0)
         guard remaining > 0, let workout = started(workout, for: item) else { return workout }
         for _ in 0..<remaining {
-            log(item.exerciseID, reps: reps, weightKg: weightKg, in: workout)
+            log(item.exerciseID, reps: reps, weightKg: weightKg, duration: duration, distanceKm: distanceKm, in: workout)
         }
         return workout
     }
@@ -87,8 +91,18 @@ public extension ModelContext {
 
     /// Prefill for the next set: repeat the set just done, else the first set of last time, else the plan.
     func nextSet(for item: PlanItem, in workout: Workout?) -> (reps: Int, weightKg: Double) {
-        let set = workout?.sets(of: item.exerciseID).last ?? lastSets(of: item.exerciseID, excluding: workout).first
-        guard let set else { return (item.targetReps, item.targetWeightKg) }
+        guard let set = prefill(for: item, in: workout) else { return (item.targetReps, item.targetWeightKg) }
         return (set.reps, set.weightKg)
+    }
+
+    /// `nextSet` for cardio: the duration (seconds) and distance of the set just done, else of the first set of last time,
+    /// else the plan's. A set of reps from before the exercise was cardio doesn't count.
+    func nextCardio(for item: PlanItem, in workout: Workout?) -> (duration: TimeInterval, distanceKm: Double) {
+        guard item.isCardio, let set = prefill(for: item, in: workout), set.isCardio else { return (item.targetDuration, item.targetDistanceKm) }
+        return (set.duration, set.distanceKm)
+    }
+
+    private func prefill(for item: PlanItem, in workout: Workout?) -> LoggedSet? {
+        workout?.sets(of: item.exerciseID).last ?? lastSets(of: item.exerciseID, excluding: workout).first
     }
 }

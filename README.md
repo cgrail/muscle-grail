@@ -103,6 +103,7 @@ The watch alone is enough at the gym: start the plan, log every set, add or dele
 - The plan you haven't done for longest comes first as *Next up*, with how long ago each plan was: *5 days ago*, *2 weeks ago*.
 - One tap logs a set, or ticks off a whole exercise like "3 × 10 at 20 kg". Swipe to delete.
 - Each set is prefilled from the set you just did, else from last time, else from the plan.
+- Cardio, like the elliptical trainer, counts minutes and kilometres instead of reps and weight: "15 min · 3 km", stepped or typed in the plan and adjusted per set.
 - Weights step through what your gym really has: dumbbells 20 → 22 kg, barbells in 2.5 kg steps, machines in 5 kg steps. Machines that show pounds switch to lb per exercise.
 
 <p align="center">
@@ -139,7 +140,7 @@ One chart shows the last year day by day: gym days in red, and the days you reac
 
 ### Coming from GymBook
 
-On the Mac, import GymBook's log export: match its exercises to the catalog once, and every workout arrives with its sets, and every routine as a plan. Importing the same file again adds nothing. Export writes your history back in GymBook's format.
+On the Mac, import GymBook's log export: match its exercises to the catalog once, and every workout arrives with its sets, cardio with its minutes and distance, and every routine as a plan. Importing the same file again adds nothing. Export writes your history back in GymBook's format.
 
 ## Privacy
 

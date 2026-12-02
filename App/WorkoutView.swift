@@ -95,6 +95,7 @@ private struct ExerciseCard: View {
     var body: some View {
         let done = workout?.sets(of: item.exerciseID).count ?? 0
         let next = context.nextSet(for: item, in: workout)
+        let cardio = context.nextCardio(for: item, in: workout)
         HStack(spacing: 12) {
             Button(action: open) {
                 HStack(spacing: 12) {
@@ -111,11 +112,15 @@ private struct ExerciseCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         ExerciseName(item.exerciseID).font(.headline)
                         HStack(spacing: 6) {
-                            if next.weightKg > 0 {
-                                Text(verbatim: context.weightUnit(of: item.exerciseID).format(next.weightKg)).foregroundStyle(.cyan)
-                                Text(verbatim: "·")
+                            if item.isCardio {
+                                Text(verbatim: cardioText(duration: cardio.duration, distanceKm: cardio.distanceKm))
+                            } else {
+                                if next.weightKg > 0 {
+                                    Text(verbatim: context.weightUnit(of: item.exerciseID).format(next.weightKg)).foregroundStyle(.cyan)
+                                    Text(verbatim: "·")
+                                }
+                                Text("\(next.reps) reps")
                             }
-                            Text("\(next.reps) reps")
                         }
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)

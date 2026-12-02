@@ -83,5 +83,9 @@ import Testing
         context.setUnit(id, to: .lb)
         render(Form { ExerciseName(id); WeightStepper(kg: .constant(20), exerciseID: id) })
     }
+
+    @Test func distanceStepperRenders() {
+        render(Form { DistanceStepper(km: .constant(3)) })
+    }
 }
 #endif

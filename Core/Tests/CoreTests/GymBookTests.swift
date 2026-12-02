@@ -75,6 +75,10 @@ func day(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
         #expect(file.logs[3] == GymBook.Log(date: day(21, 21, 10), workout: "MoDi 1", exercise: "Schrägbankdrücken mit Kurzhanteln", reps: 10, weightKg: 22))
     }
 
+    @Test func aCardioEntryReadsWithItsDurationAndDistance() {
+        #expect((file.logs[0].reps, file.logs[0].duration, file.logs[0].distanceKm) == (nil, 900, 3))
+    }
+
     @Test func poundsReadAsKilograms() {
         #expect((file.logs[1].weightKg, file.logs[1].unit) == (WeightUnit.lb.kg(130), .lb))
     }
@@ -85,7 +89,8 @@ func day(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
 
     @Test func aBackupHasItsPlansTheActiveOnesFirst() throws {
         #expect(try GymBook.read(gymBookBackupSample).plans == [
-            GymBook.Plan(name: "MoDi 1", exercises: [ // no cardio
+            GymBook.Plan(name: "MoDi 1", exercises: [
+                GymBook.Planned(exercise: "Ellipsentrainer", sets: 1, duration: 900, distanceKm: 3),
                 GymBook.Planned(exercise: "Rumpfdrehung am Gerät", sets: 2, reps: 10, weightKg: WeightUnit.lb.kg(130), unit: .lb),
                 GymBook.Planned(exercise: "Schrägbankdrücken mit Kurzhanteln", sets: 3, reps: 10, weightKg: 22),
             ]),
@@ -105,22 +110,34 @@ func day(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
 
     @Test func importAddsEachWorkoutWithTheSetsDoneInIt() {
         context.importGymBook(file)
-        #expect(workouts.map { $0.exercises.map { $0.sets.map(\.reps) } } == [[[10], [10]], [[8]]]) // no cardio, no skipped set
-        #expect(workouts.map(\.start) == [day(21, 21, 3), day(14, 21, 0)])
+        #expect(workouts.map { $0.exercises.map { $0.sets.map(\.reps) } } == [[[0], [10], [10]], [[8]]]) // cardio has no reps; no skipped set
+        #expect(workouts.map(\.start) == [day(21, 20, 54), day(14, 21, 0)])
+    }
+
+    @Test func aCardioEntryComesInWithItsDurationAndDistance() throws {
+        context.importGymBook(file)
+        let cardio = try #require(workouts[0].exercises.first?.sets.first)
+        #expect((cardio.duration, cardio.distanceKm) == (900, 3))
+    }
+
+    @Test func aBackupsCardioComesInWithItsTargetDurationAndDistance() throws {
+        context.importGymBook(try GymBook.read(gymBookBackupSample))
+        let plan = try #require(context.fetch(FetchDescriptor<Plan>(sortBy: [SortDescriptor(\.order)])).first)
+        #expect((plan.sortedItems[0].targetDuration, plan.sortedItems[0].targetDistanceKm) == (900, 3))
     }
 
     @Test func importingAgainAddsNothing() throws {
         #expect(context.importGymBook(file) == 2)
         #expect(context.importGymBook(file) == 0)
-        #expect(try context.fetchCount(FetchDescriptor<LoggedSet>()) == 3)
+        #expect(try context.fetchCount(FetchDescriptor<LoggedSet>()) == 4)
         #expect(try context.fetchCount(FetchDescriptor<Plan>()) == 1)
     }
 
     @Test func aWorkoutNameBecomesAPlanOfItsNewestWorkout() throws {
         context.importGymBook(file)
         let plan = try #require(context.fetch(FetchDescriptor<Plan>()).first)
-        #expect(plan.sortedItems.map { context.exerciseName($0.exerciseID) } == ["Machine Torso Rotation", "Incline Dumbbell Press"])
-        #expect(plan.sortedItems.map(\.targetSets) == [2, 1]) // the skipped set was planned
+        #expect(plan.sortedItems.map { context.exerciseName($0.exerciseID) } == ["Ellipsentrainer", "Machine Torso Rotation", "Incline Dumbbell Press"])
+        #expect(plan.sortedItems.map(\.targetSets) == [1, 2, 1]) // the skipped set was planned
         #expect(workouts.allSatisfy { $0.plan == plan })
     }
 
@@ -128,8 +145,8 @@ func day(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
         context.importGymBook(try GymBook.read(gymBookBackupSample))
         let plans = try context.fetch(FetchDescriptor<Plan>(sortBy: [SortDescriptor(\.order)]))
         #expect(plans.count == 2)
-        #expect(plans[0].sortedItems.map { [$0.targetSets, $0.targetReps] } == [[2, 10], [3, 10]])
-        #expect(plans[0].sortedItems.map(\.targetWeightKg) == [WeightUnit.lb.kg(130), 22])
+        #expect(plans[0].sortedItems.map { [$0.targetSets, $0.targetReps] } == [[1, 10], [2, 10], [3, 10]])
+        #expect(plans[0].sortedItems.map(\.targetWeightKg) == [0, WeightUnit.lb.kg(130), 22])
     }
 
     @Test func anImportedPlanKeepsItsNameWithAFunnyOneBehind() throws {
@@ -209,7 +226,7 @@ func day(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
 
     @Test func theExerciseChosenForAGymBookNameIsUsed() {
         context.importGymBook(file, exercises: ["Rumpfdrehung am Gerät": "machine-seated-crunch"])
-        #expect(workouts[0].exercises.first?.id == "machine-seated-crunch")
+        #expect(workouts[0].exercises.map(\.id).contains("machine-seated-crunch"))
     }
 
     @Test func anExerciseLastLoggedInPoundsShowsInPounds() {
@@ -226,6 +243,7 @@ func day(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
         context.log("squat", reps: 5, weightKg: 62.5, in: workout)
         context.log(fly, reps: 12, weightKg: WeightUnit.lb.kg(50), in: workout)
         context.log("squat", reps: 10, weightKg: 0, in: workout)
+        context.log("elliptical-trainer", reps: 0, weightKg: 0, duration: 900, distanceKm: 3.5, in: workout)
         context.finish(workout)
 
         let other = try Store.makeContainer(inMemory: true) // kept: a context traps once its container is gone
@@ -234,7 +252,7 @@ func day(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
         let sets = { (context: ModelContext) in // without the plan's name: an imported plan gets a funny one
             try context.fetch(Workout.history).map { workout in
                 workout.exercises.flatMap { exercise in
-                    exercise.sets.map { "\(context.exerciseName(exercise.id)) \($0.reps) \($0.weightKg)" }
+                    exercise.sets.map { "\(context.exerciseName(exercise.id)) \($0.reps) \($0.weightKg) \($0.duration) \($0.distanceKm)" }
                 }
             }
         }

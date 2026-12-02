@@ -7,14 +7,15 @@ import SwiftData
 /// readable by every version, so an old app can always log in the gym.
 public enum Change: Codable, Equatable, Sendable {
     /// The format this app writes. An app that finds actions of a higher one leaves editing to an update.
-    public static let version = 4
+    public static let version = 5
 
     case addPlan(id: UUID, name: String, order: Int)
     case renamePlan(id: UUID, name: String)
     case deletePlan(id: UUID)
     /// `own` since version 2.
     case addExercise(id: UUID, plan: UUID, exerciseID: String, order: Int, own: Own? = nil)
-    case setTargets(id: UUID, sets: Int, reps: Int, weightKg: Double)
+    /// `duration` (seconds) and `distanceKm`, a cardio exercise's, since version 5: nil keeps them.
+    case setTargets(id: UUID, sets: Int, reps: Int, weightKg: Double, duration: TimeInterval? = nil, distanceKm: Double? = nil)
     case deleteExercise(id: UUID)
     /// Plans or exercises, in their new order.
     case reorder(ids: [UUID])
@@ -27,7 +28,9 @@ public enum Change: Codable, Equatable, Sendable {
     /// A plan's picture: a character's `pictureID`, empty for the one its name or what it trains gives. Version 4.
     case setPicture(id: UUID, picture: String)
     case startWorkout(id: UUID, plan: UUID, start: Date)
-    case logSet(id: UUID, workout: UUID, exerciseID: String, reps: Int, weightKg: Double, date: Date)
+    /// `duration` (seconds) and `distanceKm`, a cardio set's, since version 5.
+    case logSet(id: UUID, workout: UUID, exerciseID: String, reps: Int, weightKg: Double, date: Date,
+                duration: TimeInterval? = nil, distanceKm: Double? = nil)
     case deleteSet(id: UUID)
     case finishWorkout(id: UUID, end: Date)
     case savedToHealth(workout: UUID, healthKitID: UUID)
@@ -136,9 +139,10 @@ public extension ModelContext {
             let item = item(id) ?? inserted(PlanItem(exerciseID: exerciseID, order: order))
             (item.id, item.exerciseID, item.order, item.plan) = (id, exerciseID, order, plan(planID))
             item.owner = Owner(own, by: author).rawValue
-        case let .setTargets(id, sets, reps, weightKg):
+        case let .setTargets(id, sets, reps, weightKg, duration, distanceKm):
             guard let item = item(id) else { return }
             (item.targetSets, item.targetReps, item.targetWeightKg) = (sets, reps, weightKg)
+            (item.targetDuration, item.targetDistanceKm) = (duration ?? item.targetDuration, distanceKm ?? item.targetDistanceKm)
         case let .deleteExercise(id):
             if let item = item(id) { delete(item) }
         case let .moveExercise(id, planID, order):
@@ -159,9 +163,10 @@ public extension ModelContext {
         case let .startWorkout(id, planID, start):
             let workout = workout(id, orNewAt: start)
             (workout.start, workout.plan) = (start, plan(planID))
-        case let .logSet(id, workoutID, exerciseID, reps, weightKg, date):
+        case let .logSet(id, workoutID, exerciseID, reps, weightKg, date, duration, distanceKm):
             let set = loggedSet(id) ?? inserted(LoggedSet(exerciseID: exerciseID, reps: reps, weightKg: weightKg))
             (set.id, set.date, set.workout) = (id, date, workout(workoutID, orNewAt: date))
+            (set.duration, set.distanceKm) = (duration ?? 0, distanceKm ?? 0)
         case let .deleteSet(id):
             if let set = loggedSet(id) { delete(set) }
         case let .finishWorkout(id, end):

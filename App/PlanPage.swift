@@ -134,7 +134,9 @@ private struct PlanRow: View {
             Spacer()
             OwnerButton(item: item).frame(width: Column.owner)
             TargetsButton(item: item).frame(width: Column.targets, alignment: .leading)
-            if item.showsWeight {
+            if item.isCardio {
+                DistanceTarget(item: item).frame(width: Column.weight, alignment: .leading)
+            } else if item.showsWeight {
                 WeightStepper(kg: Binding { item.targetWeightKg } set: { context.setTargets(item, weightKg: $0) }, exerciseID: item.exerciseID)
                     .frame(width: Column.weight, alignment: .leading)
             } else {
