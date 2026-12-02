@@ -19,6 +19,7 @@ import Testing
         context.choosePicture(allCharacters[0], for: plan)
         let items = plan.sortedItems
         context.setTargets(items[0], sets: 5, reps: 5, weightKg: 80)
+        context.setTargets(items[2], sets: 1, duration: 900, distanceKm: 3)
         context.reorder(items, fromOffsets: [2], toOffset: 0)
         context.deleteExercise(items[1])
         context.move(items[2], to: makePlan(context, "Squat"))
@@ -28,6 +29,7 @@ import Testing
         let workout = context.startWorkout(plan)
         let mistake = context.log("Bench", reps: 50, weightKg: 80, in: workout)
         context.log("Bench", reps: 5, weightKg: 80, in: workout)
+        context.log("Row", reps: 0, weightKg: 0, duration: 900, distanceKm: 3, in: workout)
         context.undo(mistake)
         context.finish(workout)
         context.savedToHealth(workout, as: UUID())
@@ -105,6 +107,14 @@ import Testing
     /// What version 4 added, frozen like version 1.
     @Test func everyVersion4ChangeStillReads() throws {
         expectReads([#"{"setPicture":{"id":"00000000-0000-0000-0000-000000000001","picture":"booty"}}"#])
+    }
+
+    /// What version 5 added, frozen like version 1.
+    @Test func everyVersion5ChangeStillReads() throws {
+        expectReads([
+            #"{"setTargets":{"distanceKm":3,"duration":900,"id":"00000000-0000-0000-0000-000000000002","reps":10,"sets":1,"weightKg":0}}"#,
+            #"{"logSet":{"date":800000000,"distanceKm":3,"duration":900,"exerciseID":"elliptical-trainer","id":"00000000-0000-0000-0000-000000000005","reps":0,"weightKg":0,"workout":"00000000-0000-0000-0000-000000000004"}}"#,
+        ])
     }
 
     func expectReads(_ changes: [String]) {

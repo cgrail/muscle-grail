@@ -186,6 +186,7 @@
       }
     },
     "Plan changes" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {

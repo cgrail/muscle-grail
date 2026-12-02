@@ -49,6 +49,18 @@ import Testing
         #expect(try plans(watch) == plans(phone))
     }
 
+    @Test func cardioTargetsAndTheLastCardioSetReachTheWatch() throws {
+        let plan = makePlan(phone, "elliptical-trainer")
+        phone.setTargets(plan.sortedItems[0], sets: 1, duration: 900, distanceKm: 3)
+        let workout = phone.startWorkout(plan)
+        phone.log("elliptical-trainer", reps: 0, weightKg: 0, duration: 1200, distanceKm: 4, in: workout)
+        phone.finish(workout)
+        try sync()
+        let item = try item("elliptical-trainer")
+        #expect((item.targetDuration, item.targetDistanceKm) == (900, 3))
+        #expect(watch.nextCardio(for: item, in: nil) == (1200, 4))
+    }
+
     @Test func aRenamedPlanChangesInPlace() throws {
         let plan = makePlan(phone, "Bench")
         try sync()

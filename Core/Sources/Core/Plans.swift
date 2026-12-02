@@ -37,9 +37,7 @@ public extension ModelContext {
         let copy = addPlan()
         rename(copy, to: String(localized: "\(plan.title) copy", bundle: .module))
         if !plan.picture.isEmpty { record(.setPicture(id: copy.id, picture: plan.picture)) }
-        for item in plan.trainedItems {
-            setTargets(add(item.exerciseID, to: copy), sets: item.targetSets, reps: item.targetReps, weightKg: item.targetWeightKg)
-        }
+        for item in plan.trainedItems { copyTargets(of: item, to: add(item.exerciseID, to: copy)) }
         return copy
     }
 
@@ -51,11 +49,16 @@ public extension ModelContext {
         return item(id)!
     }
 
-    /// Appends `exerciseID` like `add`, at the sets and reps every new exercise starts with (`targetDefaults`).
+    /// Appends `exerciseID` like `add`, at the sets and reps every new exercise starts with (`targetDefaults`), or for one
+    /// the catalog calls cardio, one set of 10 minutes.
     @discardableResult
     func addNew(_ exerciseID: String, to plan: Plan, own: Own? = nil, defaults: (sets: Int, reps: Int) = targetDefaults()) -> PlanItem {
         let item = add(exerciseID, to: plan, own: own)
-        setTargets(item, sets: defaults.sets, reps: defaults.reps)
+        if CatalogExercise.byID[exerciseID]?.category == "cardio" {
+            setTargets(item, sets: 1, reps: defaults.reps, duration: 10 * 60)
+        } else {
+            setTargets(item, sets: defaults.sets, reps: defaults.reps)
+        }
         nameFunnily(plan)
         return item
     }
@@ -69,14 +72,23 @@ public extension ModelContext {
     func add(_ exercises: [PlannedExercise], to plan: Plan, own: Own? = nil) {
         for exercise in exercises {
             let item = add(catalogID(named: exercise.name) ?? createExercise(named: exercise.name), to: plan, own: own)
-            setTargets(item, sets: exercise.sets, reps: exercise.reps, weightKg: exercise.weightKg)
+            setTargets(item, sets: exercise.sets, reps: exercise.reps, weightKg: exercise.weightKg,
+                       duration: exercise.duration, distanceKm: exercise.distanceKm)
         }
         nameFunnily(plan)
     }
 
-    /// Changes the targets given and keeps the others.
-    func setTargets(_ item: PlanItem, sets: Int? = nil, reps: Int? = nil, weightKg: Double? = nil) {
-        record(.setTargets(id: item.id, sets: sets ?? item.targetSets, reps: reps ?? item.targetReps, weightKg: weightKg ?? item.targetWeightKg))
+    /// Changes the targets given and keeps the others. A duration (seconds) or distance above 0 makes it cardio.
+    func setTargets(_ item: PlanItem, sets: Int? = nil, reps: Int? = nil, weightKg: Double? = nil,
+                    duration: TimeInterval? = nil, distanceKm: Double? = nil) {
+        record(.setTargets(id: item.id, sets: sets ?? item.targetSets, reps: reps ?? item.targetReps, weightKg: weightKg ?? item.targetWeightKg,
+                           duration: duration ?? item.targetDuration, distanceKm: distanceKm ?? item.targetDistanceKm))
+    }
+
+    /// Gives `item` the targets of `source`, at `weightKg` if given.
+    private func copyTargets(of source: PlanItem, to item: PlanItem, weightKg: Double? = nil) {
+        setTargets(item, sets: source.targetSets, reps: source.targetReps, weightKg: weightKg ?? source.targetWeightKg,
+                   duration: source.targetDuration, distanceKm: source.targetDistanceKm)
     }
 
     /// Moves `item` to the end of `plan`, with its sets, reps and weight. Only for you, an exercise for both stays where it was
@@ -88,7 +100,7 @@ public extension ModelContext {
             return record(.moveExercise(id: item.id, plan: plan.id, order: (plan.sortedItems.last?.order ?? -1) + 1))
         }
         record(.setOwner(id: item.id, own: .theirs))
-        setTargets(add(item.exerciseID, to: plan, own: .mine), sets: item.targetSets, reps: item.targetReps, weightKg: item.targetWeightKg)
+        copyTargets(of: item, to: add(item.exerciseID, to: plan, own: .mine))
     }
 
     /// Swaps `item`'s exercise for `exerciseID` in its place. Sets and reps stay; the weight is your last set's of it, else 0 kg.
@@ -101,7 +113,7 @@ public extension ModelContext {
         }
         record(.setOwner(id: item.id, own: .theirs))
         let yours = add(exerciseID, to: plan, own: .mine)
-        setTargets(yours, sets: item.targetSets, reps: item.targetReps, weightKg: weightKg)
+        copyTargets(of: item, to: yours, weightKg: weightKg)
         var ids = plan.sortedItems.map(\.id).filter { $0 != yours.id }
         ids.insert(yours.id, at: (ids.firstIndex(of: item.id) ?? ids.count - 1) + 1)
         record(.reorder(ids: ids))
@@ -149,8 +161,11 @@ public struct PlannedExercise: Equatable, Sendable {
     public var sets: Int
     public var reps: Int
     public var weightKg: Double
+    /// For cardio, in seconds, and its distance.
+    public var duration: TimeInterval
+    public var distanceKm: Double
 
-    public init(name: String, sets: Int, reps: Int, weightKg: Double) {
-        (self.name, self.sets, self.reps, self.weightKg) = (name, sets, reps, weightKg)
+    public init(name: String, sets: Int, reps: Int, weightKg: Double, duration: TimeInterval = 0, distanceKm: Double = 0) {
+        (self.name, self.sets, self.reps, self.weightKg, self.duration, self.distanceKm) = (name, sets, reps, weightKg, duration, distanceKm)
     }
 }

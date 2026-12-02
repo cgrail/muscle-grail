@@ -103,7 +103,15 @@ struct Step {
 /// The log, walked oldest first, applied to a model of the plans as `apply` changes them, to say what each change did.
 struct Walk {
     struct PlanState { var name: String, order: Int, picture = "" }
-    struct ItemState { var plan: UUID, exerciseID: String, order: Int, sets = 3, reps = 10, weightKg = 0.0, owner = Owner.both }
+    struct ItemState {
+        var plan: UUID, exerciseID: String, order: Int, sets = 3, reps = 10, weightKg = 0.0, duration: TimeInterval = 0, distanceKm = 0.0
+        var owner = Owner.both
+
+        /// The change that sets `id`'s targets back to these.
+        func setTargets(_ id: UUID) -> Change {
+            .setTargets(id: id, sets: sets, reps: reps, weightKg: weightKg, duration: duration, distanceKm: distanceKm)
+        }
+    }
 
     let context: ModelContext
     var plans: [UUID: PlanState] = [:]
@@ -140,8 +148,8 @@ struct Walk {
             }
             if now.plan != plan { changes.append(.moveExercise(id: id, plan: plan, order: was.order)) }
             if now.exerciseID != was.exerciseID { changes.append(.replaceExercise(id: id, exerciseID: was.exerciseID, weightKg: was.weightKg)) }
-            if (now.sets, now.reps, now.weightKg) != (was.sets, was.reps, was.weightKg) {
-                changes.append(.setTargets(id: id, sets: was.sets, reps: was.reps, weightKg: was.weightKg))
+            if (now.sets, now.reps, now.weightKg, now.duration, now.distanceKm) != (was.sets, was.reps, was.weightKg, was.duration, was.distanceKm) {
+                changes.append(was.setTargets(id))
             }
             if now.owner != was.owner { changes.append(.setOwner(id: id, own: was.owner.own)) }
         }
@@ -184,14 +192,18 @@ struct Walk {
             items[id] = item
             return Step(plans: [plan], planName: title(plan), text: String(localized: "Added \(name(exerciseID))", bundle: .module),
                         undo: [.deleteExercise(id: id)], needs: [id])
-        case let .setTargets(id, sets, reps, weightKg):
+        case let .setTargets(id, sets, reps, weightKg, duration, distanceKm):
             guard let item = items[id] else { return nil }
             items[id]?.sets = sets
             items[id]?.reps = reps
             items[id]?.weightKg = weightKg
-            let text = String(localized: "Set \(name(item.exerciseID)) to \(sets) × \(reps) at \(context.weightUnit(of: item.exerciseID).format(weightKg))", bundle: .module)
-            return Step(key: "targets \(id)", plans: [item.plan], planName: title(item.plan), text: text,
-                        undo: [.setTargets(id: id, sets: item.sets, reps: item.reps, weightKg: item.weightKg)], needs: [id])
+            items[id]?.duration = duration ?? item.duration
+            items[id]?.distanceKm = distanceKm ?? item.distanceKm
+            let now = items[id]!
+            let text = now.duration > 0 || now.distanceKm > 0
+                ? String(localized: "Set \(name(item.exerciseID)) to \(sets) × \(cardioText(duration: now.duration, distanceKm: now.distanceKm))", bundle: .module)
+                : String(localized: "Set \(name(item.exerciseID)) to \(sets) × \(reps) at \(context.weightUnit(of: item.exerciseID).format(weightKg))", bundle: .module)
+            return Step(key: "targets \(id)", plans: [item.plan], planName: title(item.plan), text: text, undo: [item.setTargets(id)], needs: [id])
         case let .deleteExercise(id):
             guard let item = items.removeValue(forKey: id) else { return nil }
             return Step(plans: [item.plan], planName: title(item.plan), text: String(localized: "Removed \(name(item.exerciseID))", bundle: .module),
@@ -234,7 +246,7 @@ struct Walk {
     /// The changes that bring back a removed exercise, with its id and targets.
     func add(_ id: UUID, _ item: ItemState) -> [Change] {
         [.addExercise(id: id, plan: item.plan, exerciseID: item.exerciseID, order: item.order, own: item.owner.own),
-         .setTargets(id: id, sets: item.sets, reps: item.reps, weightKg: item.weightKg)]
+         item.setTargets(id)]
     }
 
     func order(_ id: UUID) -> Int { plans[id]?.order ?? items[id]?.order ?? 0 }

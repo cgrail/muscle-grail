@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 // The app runs the newest schema version. To change the model, see `MigrationPlan`.
-public typealias CurrentSchema = SchemaV1
+public typealias CurrentSchema = SchemaV2
 public typealias Plan = CurrentSchema.Plan
 public typealias PlanItem = CurrentSchema.PlanItem
 public typealias Workout = CurrentSchema.Workout
@@ -26,8 +26,9 @@ public extension StoreLayout {
 /// Point `CurrentSchema` above at it, append it to `schemas` with a `.lightweight` stage from the one before,
 /// and give it a seed in `MigrationTests`.
 enum MigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self] }
-    static var stages: [MigrationStage] { [] } // CloudKit stores only migrate lightweight, which additive changes are
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+    // CloudKit stores only migrate lightweight, which additive changes are
+    static var stages: [MigrationStage] { [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)] }
 }
 
 /// Whose own an exercise of a shared plan is, in this person's store.

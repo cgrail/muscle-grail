@@ -77,7 +77,7 @@ Good to know: swiping the app away in the app switcher, Low Power Mode and turni
 
 - A Mac app laid out like Apple Music: plans sit in the sidebar like playlists, and a plan opens as a table to edit sets, reps and weight in place.
 - A catalog of 650 exercises by [RepDB](https://repdb.co), with illustrations and step-by-step instructions in English and German. Filter by body region, level, equipment and category, or make your own exercise.
-- Describe what you want, typed or dictated: "3x10 bench press at 60 kg, then squats". Apple's on-device model adds it, in English or German (needs Apple Intelligence).
+- Describe what you want, typed or dictated: "3x10 bench press at 60 kg, then squats, then elliptical 15 min 3 km". Apple's on-device model adds it, in English or German (needs Apple Intelligence).
 - Let Claude build and extend plans through MCP, served by the Mac app on your own machine only and off until you switch it on.
 - Every plan says what it trains, like *Chest & Back*, *Leg-heavy* or *Full body*, and gets a funny name from it: a cartoon character with its own drawing and motto, like *Squatzilla* or *Captain Curl*, unless you name it yourself.
 - A history of every plan change, with undo, and a restore to any earlier version of a plan.
@@ -103,6 +103,7 @@ The watch alone is enough at the gym: start the plan, log every set, add or dele
 - The plan you haven't done for longest comes first as *Next up*, with how long ago each plan was: *5 days ago*, *2 weeks ago*.
 - One tap logs a set, or ticks off a whole exercise like "3 × 10 at 20 kg". Swipe to delete.
 - Each set is prefilled from the set you just did, else from last time, else from the plan.
+- Cardio, like the elliptical trainer, counts minutes and kilometres instead of reps and weight: "15 min · 3 km", stepped or typed in the plan and adjusted per set.
 - Weights step through what your gym really has: dumbbells 20 → 22 kg, barbells in 2.5 kg steps, machines in 5 kg steps. Machines that show pounds switch to lb per exercise.
 
 <p align="center">
@@ -139,7 +140,7 @@ One chart shows the last year day by day: gym days in red, and the days you reac
 
 ### Coming from GymBook
 
-On the Mac, import GymBook's log export: match its exercises to the catalog once, and every workout arrives with its sets, and every routine as a plan. Importing the same file again adds nothing. Export writes your history back in GymBook's format.
+On the Mac, import GymBook's log export: match its exercises to the catalog once, and every workout arrives with its sets, cardio with its minutes and distance, and every routine as a plan. Importing the same file again adds nothing. Export writes your history back in GymBook's format.
 
 ## Privacy
 

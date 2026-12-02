@@ -2,6 +2,12 @@
 
 ## 1.2 (current)
 
+### Cardio
+- Cardio exercises, like the elliptical trainer, count minutes and kilometres instead of reps and weight. A plan shows them as "1 × 15 min" with the distance beside it. Set the minutes where you set sets and reps, and step the distance on the Mac or the iPhone; minutes back to 0 count the exercise in reps again. A cardio exercise from the catalog starts at one set of 10 minutes.
+- In a workout on the iPhone, the Mac and the watch, a cardio exercise shows "15 min · 3 km", prefilled from last time, else from the plan. Log it in one tap, or adjust the minutes and distance first. History shows it the same way.
+- The GymBook import brings cardio along: the elliptical trainer and other cardio in your plans, with their minutes and distance, and every time you did them. Export writes them back.
+- Claude sees and sets cardio's minutes and kilometres, and the plan assistant on the Mac understands them: "elliptical 15 min 3 km".
+
 ### Watch
 - The watch keeps only what it trains with: your plans, when each was last done, the weight of your last set of each exercise, and the workouts you ran on it until your iPhone has them. It no longer downloads your whole history from iCloud, so it opens fast and gets new plans within seconds.
 - Plans you change on the Mac or the iPhone reach the watch through iCloud by themselves, even with the iPhone switched off, and from the iPhone over Bluetooth when there is no internet. Workouts you run on the watch reach the iPhone and the Mac through iCloud without opening either app.

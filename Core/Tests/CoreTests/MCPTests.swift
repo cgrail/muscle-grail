@@ -59,6 +59,19 @@ import Testing
         #expect((squat.exerciseID, squat.targetSets, squat.targetReps, squat.targetWeightKg) == ("squat", 5, 5, 100))
     }
 
+    @Test func cardioGetsItsMinutesAndKm() throws {
+        _ = try tool("create_plan", ["name": "Cardio", "exercises": [["name": "Elliptical Trainer", "sets": 1, "minutes": 15, "km": 3]]])
+        let item = try #require(context.fetch(FetchDescriptor<PlanItem>()).first)
+        #expect((item.targetDuration, item.targetDistanceKm) == (900, 3))
+    }
+
+    @Test func listPlansShowsCardioInMinutesAndKm() throws {
+        let plan = makePlan(context, "elliptical-trainer")
+        context.rename(plan, to: "Cardio")
+        context.setTargets(plan.sortedItems[0], sets: 1, duration: 900, distanceKm: 3)
+        #expect(try tool("list_plans").text == "Cardio\n- Elliptical Trainer: 1 × 15 min, 3 km")
+    }
+
     @Test func addExercisesExtendsAPlanFoundByName() throws {
         let plan = makePlan(context, "squat")
         context.rename(plan, to: "Legs")

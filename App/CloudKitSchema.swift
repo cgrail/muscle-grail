@@ -64,7 +64,8 @@ enum CloudKitSchema {
         let database = CKContainer(identifier: Store.cloudKitContainer).privateCloudDatabase
         let zone = CKRecordZone.ID(zoneName: "Schema")
         _ = try await retrying { try await database.save(CKRecordZone(zoneID: zone)) }
-        let change = PartnerChange(id: UUID(), date: .now, change: .renamePlan(id: UUID(), name: "Schema"), batch: UUID(), sets: 1, reps: 1, name: "Schema")
+        let change = PartnerChange(id: UUID(), date: .now, change: .renamePlan(id: UUID(), name: "Schema"), batch: UUID(), sets: 1, reps: 1,
+                                   duration: 1, distanceKm: 1, name: "Schema")
         let records = [PartnerRecords.plan(UUID(), in: zone), PartnerRecords.settings(allPlans: true, in: zone), change.record(in: zone), CKShare(recordZoneID: zone),
                        WatchRecords.plans(WatchPlans(), in: zone), WatchRecords.workout(UUID(), changes: [], in: zone)]
         let saved = try await retrying { try await database.modifyRecords(saving: records, deleting: []) }

@@ -131,7 +131,9 @@ private struct PlanItemCard: View {
                 HStack(spacing: 8) {
                     TargetsButton(item: item)
                     Spacer(minLength: 0)
-                    if item.showsWeight {
+                    if item.isCardio {
+                        DistanceTarget(item: item).fixedSize()
+                    } else if item.showsWeight {
                         if let plan = item.plan, PartnerStatus.shared.plans.contains(plan.id) {
                             Text("You").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                         }

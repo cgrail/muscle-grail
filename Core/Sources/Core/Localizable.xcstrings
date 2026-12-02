@@ -245,6 +245,16 @@
         }
       }
     },
+    "Distance" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strecke"
+          }
+        }
+      }
+    },
     "Enlisted today. Flexing forever." : {
       "comment" : "The motto of The Arm-y, a funny plan name",
       "extractionState" : "manual",
@@ -2609,6 +2619,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seated row machine"
+          }
+        }
+      }
+    },
+    "Set %@ to %lld × %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ auf %2$lld × %3$@ gesetzt"
           }
         }
       }

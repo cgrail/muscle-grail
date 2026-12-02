@@ -30,13 +30,13 @@ final class TestDefaults {
 @MainActor func snapshot(_ context: ModelContext) throws -> [String] {
     let plans = try context.fetch(FetchDescriptor<Plan>()).map { "plan \($0.id) \($0.name) \($0.order) \($0.picture)" }
     let items = try context.fetch(FetchDescriptor<PlanItem>()).map {
-        "item \($0.id) \(String(describing: $0.plan?.id)) \($0.exerciseID) \($0.order) \($0.targetSets) \($0.targetReps) \($0.targetWeightKg) \($0.owner)"
+        "item \($0.id) \(String(describing: $0.plan?.id)) \($0.exerciseID) \($0.order) \($0.targetSets) \($0.targetReps) \($0.targetWeightKg) \($0.targetDuration) \($0.targetDistanceKm) \($0.owner)"
     }
     let workouts = try context.fetch(FetchDescriptor<Workout>()).map {
         "workout \($0.id) \(String(describing: $0.plan?.id)) \($0.start) \(String(describing: $0.end)) \(String(describing: $0.healthKitID))"
     }
     let sets = try context.fetch(FetchDescriptor<LoggedSet>()).map {
-        "set \($0.id) \(String(describing: $0.workout?.id)) \($0.exerciseID) \($0.reps) \($0.weightKg) \($0.date.timeIntervalSinceReferenceDate)"
+        "set \($0.id) \(String(describing: $0.workout?.id)) \($0.exerciseID) \($0.reps) \($0.weightKg) \($0.duration) \($0.distanceKm) \($0.date.timeIntervalSinceReferenceDate)"
     }
     let catalog = try context.fetch(FetchDescriptor<CatalogEntry>()).map {
         "entry \($0.id) \($0.name) \($0.details) \($0.videoURL) \(String(describing: $0.photo)) \($0.unit)"

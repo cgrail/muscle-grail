@@ -2,7 +2,8 @@ import Core
 import SwiftData
 import SwiftUI
 
-/// An exercise's sets and reps as text, "3 × 10". A click opens them to type or step.
+/// An exercise's sets and reps as text, "3 × 10", or for cardio its sets and minutes, "1 × 15 min". A click opens them
+/// to type or step; minutes above 0 make it cardio, and back to 0 (with no distance) counted in reps again.
 struct TargetsButton: View {
     @Environment(\.modelContext) private var context
     let item: PlanItem
@@ -12,7 +13,7 @@ struct TargetsButton: View {
         Button { editing = true } label: {
             HStack(spacing: 4) {
                 Text(verbatim: "\(item.targetSets)").fontWeight(.semibold)
-                Text(verbatim: "× \(item.targetReps)").foregroundStyle(.secondary)
+                Text(verbatim: "× " + (item.isCardio ? minutesText(item.targetDuration) : "\(item.targetReps)")).foregroundStyle(.secondary)
             }
             .monospacedDigit()
             .contentShape(.rect)
@@ -24,17 +25,25 @@ struct TargetsButton: View {
         #endif
         .help("Click to change the sets and reps.")
         .popover(isPresented: $editing) {
-            TargetsEditor(sets: item.targetSets, reps: item.targetReps) { context.setTargets(item, sets: $0) } setReps: { context.setTargets(item, reps: $0) }
+            TargetsEditor(sets: item.targetSets, reps: item.isCardio ? nil : item.targetReps, minutes: Int(item.targetDuration / 60)) {
+                context.setTargets(item, sets: $0)
+            } setReps: {
+                context.setTargets(item, reps: $0)
+            } setMinutes: {
+                context.setTargets(item, duration: Double($0) * 60)
+            }
                 .padding()
                 .presentationCompactAdaptation(.popover)
         }
     }
 }
 
-/// Sets and reps, each a number to step to, or on the Mac to type.
+/// Sets and reps, each a number to step to, or on the Mac to type, and for a plan's exercise its minutes. Nil leaves one out.
 struct TargetsEditor: View {
-    let sets: Int, reps: Int
+    let sets: Int, reps: Int?
+    var minutes: Int?
     let setSets: (Int) -> Void, setReps: (Int) -> Void
+    var setMinutes: (Int) -> Void = { _ in }
 
     var body: some View {
         Grid(alignment: .leading) {
@@ -42,9 +51,17 @@ struct TargetsEditor: View {
                 Text("Sets")
                 count("Sets", sets, in: 1...20, set: setSets)
             }
-            GridRow {
-                Text("Reps")
-                count("Reps", reps, in: 1...100, set: setReps)
+            if let reps {
+                GridRow {
+                    Text("Reps")
+                    count("Reps", reps, in: 1...100, set: setReps)
+                }
+            }
+            if let minutes {
+                GridRow {
+                    Text("Minutes")
+                    count("Minutes", minutes, in: 0...600, set: setMinutes)
+                }
             }
         }
     }
@@ -63,5 +80,15 @@ struct TargetsEditor: View {
                 .frame(width: 44)
             #endif
         }
+    }
+}
+
+/// A cardio exercise's target distance, to step, or on the Mac to type.
+struct DistanceTarget: View {
+    @Environment(\.modelContext) private var context
+    let item: PlanItem
+
+    var body: some View {
+        DistanceStepper(km: Binding { item.targetDistanceKm } set: { context.setTargets(item, distanceKm: $0) })
     }
 }

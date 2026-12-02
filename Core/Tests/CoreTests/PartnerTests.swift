@@ -115,6 +115,16 @@ import Testing
         #expect((item.targetSets, item.targetReps, item.targetWeightKg) == (4, 8, 60))
     }
 
+    @Test func aNewCardioExerciseStartsWithTheSendersTimeAndDistance() throws {
+        let plan = makePlan(me)
+        try send(plan)
+        let sent = try mark()
+        me.setTargets(me.add("elliptical-trainer", to: plan), sets: 1, duration: 900, distanceKm: 3)
+        try send(after: sent, plan)
+        let item = try #require(partner.plan(plan.id)?.sortedItems.first)
+        #expect((item.targetDuration, item.targetDistanceKm) == (900, 3))
+    }
+
     @Test func aReplacedExerciseTakesYourLastWeight() throws {
         let plan = makePlan(me, "Bench")
         try send(plan)

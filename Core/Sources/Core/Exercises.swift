@@ -113,7 +113,8 @@ public extension ModelContext {
         guard id != target else { return }
         for set in (try? fetch(FetchDescriptor<LoggedSet>(predicate: #Predicate { $0.exerciseID == id }))) ?? [] {
             guard let workout = set.workout else { continue }
-            record(.logSet(id: UUID(), workout: workout.id, exerciseID: target, reps: set.reps, weightKg: set.weightKg, date: set.date))
+            record(.logSet(id: UUID(), workout: workout.id, exerciseID: target, reps: set.reps, weightKg: set.weightKg, date: set.date,
+                           duration: set.duration, distanceKm: set.distanceKm))
             record(.deleteSet(id: set.id))
         }
     }

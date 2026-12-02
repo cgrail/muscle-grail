@@ -25,6 +25,22 @@ extension SchemaV1: Seeded {
     }
 }
 
+extension SchemaV2: Seeded {
+    @MainActor static func seed(_ context: ModelContext) {
+        let plan = Plan(name: "Push", order: 0), item = PlanItem(exerciseID: "Bench", order: 0)
+        let workout = Workout(), set = LoggedSet(exerciseID: "Bench", reps: 8, weightKg: 60)
+        context.insert(plan)
+        context.insert(item)
+        context.insert(workout)
+        context.insert(set)
+        context.insert(Action())
+        context.insert(CatalogEntry(id: "Bench"))
+        item.plan = plan
+        workout.plan = plan
+        set.workout = workout
+    }
+}
+
 /// Every entity's fields and their types.
 func fields(_ schema: Schema) -> [String: [String: String]] {
     Dictionary(uniqueKeysWithValues: schema.entities.map { entity in

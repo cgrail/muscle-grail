@@ -38,7 +38,11 @@ struct WorkoutSummary: View {
                 HStack(spacing: 0) {
                     ExerciseName(exercise.id)
                     let unit = context.weightUnit(of: exercise.id)
-                    Text(verbatim: ": \(exercise.sets.map { "\($0.reps)×\(unit.number($0.weightKg))" }.joined(separator: "  ")) \(unit.rawValue)")
+                    if exercise.sets.contains(where: \.isCardio) {
+                        Text(verbatim: ": \(exercise.sets.map { $0.text(in: unit) }.joined(separator: "  "))")
+                    } else {
+                        Text(verbatim: ": \(exercise.sets.map { "\($0.reps)×\(unit.number($0.weightKg))" }.joined(separator: "  ")) \(unit.rawValue)")
+                    }
                 }
             }
         }

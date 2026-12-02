@@ -41,6 +41,9 @@ public struct WatchPlans: Codable, Equatable, Sendable {
         var reps: Int
         var kg: Double
         var own: Own?
+        /// Cardio's targets, nil for an exercise of reps.
+        var duration: TimeInterval?
+        var km: Double?
     }
 
     /// A finished workout, with the first set of each planned exercise done in it.
@@ -56,6 +59,9 @@ public struct WatchPlans: Codable, Equatable, Sendable {
         var exercise: String
         var reps: Int
         var kg: Double
+        /// A cardio set's, nil for a set of reps.
+        var duration: TimeInterval?
+        var km: Double?
     }
 
     /// The catalog ids of the planned exercises.
@@ -106,7 +112,8 @@ public extension ModelContext {
         plans.plans = stored.map { plan in
             WatchPlans.PlanCopy(id: plan.id, name: plan.name, order: plan.order, picture: plan.picture, items: plan.sortedItems.map {
                 WatchPlans.ItemCopy(id: $0.id, exercise: $0.exerciseID, order: $0.order, sets: $0.targetSets, reps: $0.targetReps,
-                                    kg: $0.targetWeightKg, own: $0.ownedBy.own)
+                                    kg: $0.targetWeightKg, own: $0.ownedBy.own, duration: $0.isCardio ? $0.targetDuration : nil,
+                                    km: $0.isCardio ? $0.targetDistanceKm : nil)
             })
         }
         let exercises = plans.exercises
@@ -122,7 +129,8 @@ public extension ModelContext {
             var firsts: [WatchPlans.SetCopy] = []
             for set in (workout.sets ?? []).sorted(by: { $0.date < $1.date })
             where exercises.contains(set.exerciseID) && !firsts.contains(where: { $0.exercise == set.exerciseID }) {
-                firsts.append(WatchPlans.SetCopy(exercise: set.exerciseID, reps: set.reps, kg: set.weightKg))
+                firsts.append(WatchPlans.SetCopy(exercise: set.exerciseID, reps: set.reps, kg: set.weightKg,
+                                                 duration: set.isCardio ? set.duration : nil, km: set.isCardio ? set.distanceKm : nil))
             }
             return WatchPlans.WorkoutCopy(id: workout.id, plan: workout.plan?.id, start: workout.start, end: workout.end ?? workout.start, sets: firsts)
         }
@@ -162,7 +170,7 @@ public extension ModelContext {
             apply(.setPicture(id: copy.id, picture: copy.picture))
             for item in copy.items {
                 apply(.addExercise(id: item.id, plan: copy.id, exerciseID: item.exercise, order: item.order, own: item.own))
-                apply(.setTargets(id: item.id, sets: item.sets, reps: item.reps, weightKg: item.kg))
+                apply(.setTargets(id: item.id, sets: item.sets, reps: item.reps, weightKg: item.kg, duration: item.duration ?? 0, distanceKm: item.km ?? 0))
             }
         }
 
@@ -173,7 +181,7 @@ public extension ModelContext {
             workout.plan = copy.plan.flatMap { self.plan($0) }
             for first in copy.sets {
                 let set = LoggedSet(exerciseID: first.exercise, reps: first.reps, weightKg: first.kg)
-                set.date = copy.start
+                (set.date, set.duration, set.distanceKm) = (copy.start, first.duration ?? 0, first.km ?? 0)
                 insert(set)
                 set.workout = workout
             }
@@ -214,7 +222,7 @@ extension Change {
         switch self {
         case .startWorkout(let id, _, _), .finishWorkout(let id, _), .deleteWorkout(let id), .savedToHealth(let id, _):
             return id
-        case let .logSet(id, workout, _, _, _, _):
+        case let .logSet(id, workout, _, _, _, _, _, _):
             sets[id] = workout
             return workout
         case let .deleteSet(id):
