@@ -681,6 +681,16 @@
         }
       }
     },
+    "Debug builds only. Sends every record type and field to the Development schema in iCloud." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur in Debug-Builds. Sendet jeden Datensatztyp und jedes Feld an das Development-Schema in iCloud."
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "de" : {
@@ -2223,6 +2233,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aktualisiere Muscle Grail, um Pläne zu bearbeiten. Eine neuere Version hat sie geändert. Das Training funktioniert wie gewohnt."
+          }
+        }
+      }
+    },
+    "Upload iCloud schema" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-Schema hochladen"
+          }
+        }
+      }
+    },
+    "Uploaded. Deploy the schema to Production in the CloudKit Console." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hochgeladen. Übertrage das Schema in der CloudKit Console nach Production."
           }
         }
       }

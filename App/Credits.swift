@@ -16,6 +16,9 @@ struct Credits: View {
 
     @ViewBuilder private var syncAndCredits: some View {
         Section { SyncLog() }
+        #if DEBUG
+        SchemaUpload() // only a debug build talks to iCloud's Development environment
+        #endif
         Section("Credits") {
             Link(destination: URL(string: "https://repdb.co")!) { Text(verbatim: "Exercise data by RepDB (repdb.co)") }
         }
