@@ -102,10 +102,13 @@ private struct AssistantSheet: View {
             You turn a description of gym exercises into a list. For each exercise, search its English name with \
             findExercise (translate German names first: Klimmzüge are pull ups) and use the exact name it returns; \
             if nothing fits, use the user's own words. Take sets, reps and weight from the user: "3x10 at 60 kg" is \
-            3 sets of 10 reps with 60 kg. Only for what the user leaves out, use \(defaults.sets) sets, \(defaults.reps) reps and 0 kg.
+            3 sets of 10 reps with 60 kg. Only for what the user leaves out, use \(defaults.sets) sets, \(defaults.reps) reps and 0 kg. \
+            Cardio, like an elliptical trainer, a treadmill or a rowing machine, gets minutes and km instead: \
+            "elliptical 15 min 3 km" is 1 set of 15 minutes and 3 km. Other exercises get 0 minutes and 0 km.
             """)
         return try await session.respond(to: request, generating: Draft.self).content.exercises.map {
-            PlannedExercise(name: $0.name, sets: $0.sets, reps: $0.reps, weightKg: $0.weightKg)
+            PlannedExercise(name: $0.name, sets: $0.sets, reps: $0.reps, weightKg: $0.weightKg,
+                            duration: max($0.minutes, 0) * 60, distanceKm: max($0.km, 0))
         }
     }
 }
@@ -129,7 +132,11 @@ private struct ProposalRow: View {
                 }
             }
             Spacer()
-            Text(verbatim: "\(exercise.sets) × \(exercise.reps)").monospacedDigit()
+            if exercise.duration > 0 || exercise.distanceKm > 0 {
+                Text(verbatim: "\(exercise.sets) × \(cardioText(duration: exercise.duration, distanceKm: exercise.distanceKm))").monospacedDigit()
+            } else {
+                Text(verbatim: "\(exercise.sets) × \(exercise.reps)").monospacedDigit()
+            }
             if exercise.weightKg > 0 {
                 Text(verbatim: context.weightUnit(of: id ?? "").format(exercise.weightKg)).monospacedDigit().frame(minWidth: 60, alignment: .trailing)
             }
@@ -143,6 +150,8 @@ private struct ProposalRow: View {
         @Guide(.range(1...20)) var sets: Int
         @Guide(.range(1...100)) var reps: Int
         @Guide(description: "The weight the user gave, in kg: 60 for '60 kg'. 0 if none") var weightKg: Double
+        @Guide(description: "For cardio, the minutes the user gave: 15 for '15 min'. 0 for exercises counted in reps") var minutes: Double
+        @Guide(description: "For cardio, the distance the user gave, in km: 3 for '3 km'. 0 if none") var km: Double
     }
 
     var exercises: [Exercise]

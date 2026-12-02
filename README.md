@@ -77,7 +77,7 @@ Good to know: swiping the app away in the app switcher, Low Power Mode and turni
 
 - A Mac app laid out like Apple Music: plans sit in the sidebar like playlists, and a plan opens as a table to edit sets, reps and weight in place.
 - A catalog of 650 exercises by [RepDB](https://repdb.co), with illustrations and step-by-step instructions in English and German. Filter by body region, level, equipment and category, or make your own exercise.
-- Describe what you want, typed or dictated: "3x10 bench press at 60 kg, then squats". Apple's on-device model adds it, in English or German (needs Apple Intelligence).
+- Describe what you want, typed or dictated: "3x10 bench press at 60 kg, then squats, then elliptical 15 min 3 km". Apple's on-device model adds it, in English or German (needs Apple Intelligence).
 - Let Claude build and extend plans through MCP, served by the Mac app on your own machine only and off until you switch it on.
 - Every plan says what it trains, like *Chest & Back*, *Leg-heavy* or *Full body*, and gets a funny name from it: a cartoon character with its own drawing and motto, like *Squatzilla* or *Captain Curl*, unless you name it yourself.
 - A history of every plan change, with undo, and a restore to any earlier version of a plan.
